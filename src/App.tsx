@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { APP_IMAGES } from './assets.ts';
 import { auth, googleProvider } from './firebase.ts';
@@ -46,6 +53,18 @@ export default function App() {
   const [dataReady, setDataReady] = useState(false);
 
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthError(
+          `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`
+        );
+      } else if (err instanceof Error) {
+        setAuthError(err.message);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
@@ -101,7 +120,29 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
+      const code = (err as { code?: string })?.code;
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(
+            redirectErr instanceof Error
+              ? redirectErr.message
+              : 'Unable to open Google Sign-In in this browser. Open in Chrome or Safari.'
+          );
+        }
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthError(
+          `Domain "${host}" is not authorized in Firebase Auth. Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`
+        );
+      } else {
+        setAuthError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
+      }
     } finally {
       setSigningIn(false);
     }

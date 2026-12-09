@@ -245,7 +245,7 @@ app.post('/api/ai/safety-check', async (req, res) => {
 
   if (!ai) {
     res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in Settings > Secrets to run the AI food safety check.',
+      error: 'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in AI Studio Secrets or Render Dashboard -> Environment Variables to run the AI food safety check.',
     });
     return;
   }

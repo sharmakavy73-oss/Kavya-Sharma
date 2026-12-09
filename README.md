@@ -39,6 +39,11 @@ npm run build
 NODE_ENV=production npm start
 ```
 
+### Deploying to Render (`render.yaml` included)
+1. In **Render Dashboard -> Environment Variables**, add `GEMINI_API_KEY` (required for `/api/ai/safety-check`; `/api/health` shows `"aiProvider": "gemini-api"` once set).
+2. In **Firebase Console (`gen-lang-client-0302172515`) -> Authentication -> Settings -> Authorized domains**, add your live Render domain (for example `food-donation-connect-sra1.onrender.com`) so Google Sign-In works on that host.
+3. Open the Render URL in Chrome or Safari (embedded in-app WebViews block Google OAuth popups), and allow ~45 seconds if a free-tier Render instance is waking from sleep.
+
 ---
 
 ## Organizations Storage & Permissions (Cloud Firestore + Security Rules)
