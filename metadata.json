@@ -1,0 +1,6 @@
+{
+  "name": "Food Donation Connect",
+  "description": "Surplus food rescue platform connecting canteen and individual donors with verified NGOs, featuring AI food safety verification and live pickup tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

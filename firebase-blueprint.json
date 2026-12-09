@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and active workspace reference",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "activeOrgId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Registered Canteen Donor or Community NGO with verification status and website",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "enum": ["donor", "ngo"] },
+        "verifiedId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "verificationStatus": { "type": "string", "enum": ["verified", "pending", "rejected"] },
+        "websiteUrl": { "type": "string", "minLength": 4, "maxLength": 300 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "contactPerson": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "role",
+        "verifiedId",
+        "verificationStatus",
+        "websiteUrl",
+        "address",
+        "lat",
+        "lng",
+        "contactPerson",
+        "phone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Surplus food donation listing verified by AI safety check",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "foodName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "foodType": { "type": "string", "enum": ["veg", "non-veg"] },
+        "portions": { "type": "integer" },
+        "remainingPortions": { "type": "integer" },
+        "pickupAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "contactPerson": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactPhone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "preparedAt": { "type": "string", "format": "date-time" },
+        "availableFrom": { "type": "string", "format": "date-time" },
+        "pickupDeadline": { "type": "string", "format": "date-time" },
+        "isCovered": { "type": "boolean" },
+        "isEdible": { "type": "boolean" },
+        "cleanEnvironmentConfirmed": { "type": "boolean" },
+        "kitchenPhotoUrl": { "type": "string", "maxLength": 500 },
+        "safetyPassed": { "type": "boolean" },
+        "safetySummary": { "type": "string", "maxLength": 500 },
+        "hygieneAssessment": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["available", "reserved", "en_route", "picked_up", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "donorId",
+        "donorName",
+        "foodName",
+        "foodType",
+        "portions",
+        "remainingPortions",
+        "pickupAddress",
+        "pickupLat",
+        "pickupLng",
+        "contactPerson",
+        "contactPhone",
+        "preparedAt",
+        "availableFrom",
+        "pickupDeadline",
+        "isCovered",
+        "isEdible",
+        "cleanEnvironmentConfirmed",
+        "safetyPassed",
+        "safetySummary",
+        "hygieneAssessment",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PickupReservation": {
+      "title": "PickupReservation",
+      "description": "NGO food pickup reservation and live status tracker",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "foodName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "foodType": { "type": "string", "enum": ["veg", "non-veg"] },
+        "portionsReserved": { "type": "integer" },
+        "donorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "pickupAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "ngoId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ngoOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ngoName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "ngoVerifiedId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "ngoWebsiteUrl": { "type": "string", "minLength": 4, "maxLength": 300 },
+        "courierName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "courierPhone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "availableAt": { "type": "string", "format": "date-time" },
+        "scheduledPickupTime": { "type": "string", "format": "date-time" },
+        "pickupDeadline": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["reserved", "en_route", "picked_up", "completed"] },
+        "reservedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "donationId",
+        "foodName",
+        "foodType",
+        "portionsReserved",
+        "donorId",
+        "donorOwnerUid",
+        "donorName",
+        "pickupAddress",
+        "pickupLat",
+        "pickupLng",
+        "ngoId",
+        "ngoOwnerUid",
+        "ngoName",
+        "ngoVerifiedId",
+        "ngoWebsiteUrl",
+        "courierName",
+        "courierPhone",
+        "availableAt",
+        "scheduledPickupTime",
+        "pickupDeadline",
+        "status",
+        "reservedAt",
+        "updatedAt"
+      ]
+    },
+    "MetaSentinel": {
+      "title": "MetaSentinel",
+      "description": "Seed initialization marker document",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "string", "format": "date-time" },
+        "seededBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["seeded", "seededAt", "seededBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account documents restricted to owner or admin"
+    },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Canteen donors and community NGOs with verification status"
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "AI-safety-verified surplus food donations"
+    },
+    "/pickups/{pickupId}": {
+      "schema": { "$ref": "#/entities/PickupReservation" },
+      "description": "NGO pickup reservations and delivery status tracker"
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSentinel" },
+      "description": "Database initialization sentinel marker"
+    }
+  }
+}

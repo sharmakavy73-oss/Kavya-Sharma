@@ -1,0 +1,306 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kavya.sharma_cs26@gla.ac.in' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'activeOrgId', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!data.keys().hasAny(['activeOrgId']) || (data.activeOrgId is string && isValidId(data.activeOrgId))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganization(data, orgId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'role', 'verifiedId', 'verificationStatus',
+          'websiteUrl', 'address', 'lat', 'lng', 'contactPerson', 'phone',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'role', 'verifiedId', 'verificationStatus',
+          'websiteUrl', 'address', 'lat', 'lng', 'contactPerson', 'phone',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == orgId && isValidId(data.id) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.role in ['donor', 'ngo'] &&
+        data.verifiedId is string && data.verifiedId.size() >= 2 && data.verifiedId.size() <= 64 &&
+        data.verificationStatus in ['verified', 'pending', 'rejected'] &&
+        data.websiteUrl is string && data.websiteUrl.size() >= 4 && data.websiteUrl.size() <= 300 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+        data.lat is number && data.lng is number &&
+        data.contactPerson is string && data.contactPerson.size() >= 1 && data.contactPerson.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data, donationId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'donorId', 'donorName', 'foodName', 'foodType',
+          'portions', 'remainingPortions', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'contactPerson', 'contactPhone', 'preparedAt', 'availableFrom', 'pickupDeadline',
+          'isCovered', 'isEdible', 'cleanEnvironmentConfirmed', 'safetyPassed',
+          'safetySummary', 'hygieneAssessment', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'donorId', 'donorName', 'foodName', 'foodType',
+          'portions', 'remainingPortions', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'contactPerson', 'contactPhone', 'preparedAt', 'availableFrom', 'pickupDeadline',
+          'isCovered', 'isEdible', 'cleanEnvironmentConfirmed', 'kitchenPhotoUrl',
+          'safetyPassed', 'safetySummary', 'hygieneAssessment', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == donationId && isValidId(data.id) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.donorId is string && isValidId(data.donorId) &&
+        data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 140 &&
+        data.foodName is string && data.foodName.size() >= 1 && data.foodName.size() <= 160 &&
+        data.foodType in ['veg', 'non-veg'] &&
+        data.portions is int && data.portions > 0 &&
+        data.remainingPortions is int && data.remainingPortions >= 0 && data.remainingPortions <= data.portions &&
+        data.pickupAddress is string && data.pickupAddress.size() >= 1 && data.pickupAddress.size() <= 240 &&
+        data.pickupLat is number && data.pickupLng is number &&
+        data.contactPerson is string && data.contactPerson.size() >= 1 && data.contactPerson.size() <= 120 &&
+        data.contactPhone is string && data.contactPhone.size() >= 3 && data.contactPhone.size() <= 40 &&
+        data.preparedAt is string && data.preparedAt.size() >= 10 && data.preparedAt.size() <= 64 &&
+        data.availableFrom is string && data.availableFrom.size() >= 10 && data.availableFrom.size() <= 64 &&
+        data.pickupDeadline is string && data.pickupDeadline.size() >= 10 && data.pickupDeadline.size() <= 64 &&
+        data.isCovered == true &&
+        data.isEdible == true &&
+        data.cleanEnvironmentConfirmed == true &&
+        (!data.keys().hasAny(['kitchenPhotoUrl']) || (data.kitchenPhotoUrl is string && data.kitchenPhotoUrl.size() <= 500)) &&
+        data.safetyPassed == true &&
+        data.safetySummary is string && data.safetySummary.size() <= 500 &&
+        data.hygieneAssessment is string && data.hygieneAssessment.size() <= 600 &&
+        data.status in ['available', 'reserved', 'en_route', 'picked_up', 'completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPickup(data, pickupId) {
+      return data.keys().hasAll([
+          'id', 'donationId', 'foodName', 'foodType', 'portionsReserved',
+          'donorId', 'donorOwnerUid', 'donorName', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'ngoId', 'ngoOwnerUid', 'ngoName', 'ngoVerifiedId', 'ngoWebsiteUrl',
+          'courierName', 'courierPhone', 'availableAt', 'scheduledPickupTime',
+          'pickupDeadline', 'status', 'reservedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'donationId', 'foodName', 'foodType', 'portionsReserved',
+          'donorId', 'donorOwnerUid', 'donorName', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'ngoId', 'ngoOwnerUid', 'ngoName', 'ngoVerifiedId', 'ngoWebsiteUrl',
+          'courierName', 'courierPhone', 'availableAt', 'scheduledPickupTime',
+          'pickupDeadline', 'status', 'reservedAt', 'completedAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == pickupId && isValidId(data.id) &&
+        data.donationId is string && isValidId(data.donationId) &&
+        data.foodName is string && data.foodName.size() >= 1 && data.foodName.size() <= 160 &&
+        data.foodType in ['veg', 'non-veg'] &&
+        data.portionsReserved is int && data.portionsReserved > 0 &&
+        data.donorId is string && isValidId(data.donorId) &&
+        data.donorOwnerUid is string && isValidId(data.donorOwnerUid) &&
+        data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 140 &&
+        data.pickupAddress is string && data.pickupAddress.size() >= 1 && data.pickupAddress.size() <= 240 &&
+        data.pickupLat is number && data.pickupLng is number &&
+        data.ngoId is string && isValidId(data.ngoId) &&
+        data.ngoOwnerUid is string && isValidId(data.ngoOwnerUid) &&
+        data.ngoName is string && data.ngoName.size() >= 1 && data.ngoName.size() <= 140 &&
+        data.ngoVerifiedId is string && data.ngoVerifiedId.size() >= 2 && data.ngoVerifiedId.size() <= 64 &&
+        data.ngoWebsiteUrl is string && data.ngoWebsiteUrl.size() >= 4 && data.ngoWebsiteUrl.size() <= 300 &&
+        data.courierName is string && data.courierName.size() >= 1 && data.courierName.size() <= 120 &&
+        data.courierPhone is string && data.courierPhone.size() >= 3 && data.courierPhone.size() <= 40 &&
+        data.availableAt is string && data.availableAt.size() >= 10 && data.availableAt.size() <= 64 &&
+        data.scheduledPickupTime is string && data.scheduledPickupTime.size() >= 10 && data.scheduledPickupTime.size() <= 64 &&
+        data.pickupDeadline is string && data.pickupDeadline.size() >= 10 && data.pickupDeadline.size() <= 64 &&
+        data.status in ['reserved', 'en_route', 'picked_up', 'completed'] &&
+        data.reservedAt is string && data.reservedAt.size() >= 10 && data.reservedAt.size() <= 64 &&
+        (!data.keys().hasAny(['completedAt']) || (data.completedAt is string && data.completedAt.size() <= 64)) &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeOrgId', 'updatedAt']);
+    }
+
+    match /organizations/{orgId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(orgId) &&
+        (existing().ownerUid == request.auth.uid || existing().verificationStatus == 'verified' || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (existing().ownerUid == request.auth.uid || existing().verificationStatus == 'verified' || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(orgId) &&
+        isValidOrganization(incoming(), orgId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (incoming().ownerUid == request.auth.uid && incoming().verificationStatus == 'pending')
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(orgId) &&
+        isValidOrganization(incoming(), orgId) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'websiteUrl', 'address', 'contactPerson', 'phone', 'updatedAt'
+            ])
+          )
+        );
+    }
+
+    match /donations/{donationId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(donationId) &&
+        (existing().safetyPassed == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (existing().safetyPassed == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(donationId) &&
+        isValidDonation(incoming(), donationId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerUid == request.auth.uid &&
+            exists(/databases/$(database)/documents/organizations/$(incoming().donorId))
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(donationId) &&
+        isValidDonation(incoming(), donationId) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().donorId == existing().donorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'available' &&
+            incoming().remainingPortions >= 0 &&
+            incoming().remainingPortions < existing().remainingPortions &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['remainingPortions', 'status', 'updatedAt'])
+          )
+        );
+    }
+
+    match /pickups/{pickupId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(pickupId) &&
+        (existing().ngoOwnerUid == request.auth.uid || existing().donorOwnerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (existing().ngoOwnerUid == request.auth.uid || existing().donorOwnerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(pickupId) &&
+        isValidPickup(incoming(), pickupId) &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().ngoOwnerUid == request.auth.uid &&
+            exists(/databases/$(database)/documents/donations/$(incoming().donationId)) &&
+            get(/databases/$(database)/documents/organizations/$(incoming().ngoId)).data.role == 'ngo' &&
+            get(/databases/$(database)/documents/organizations/$(incoming().ngoId)).data.verificationStatus == 'verified'
+          ) ||
+          (
+            isAdmin() &&
+            exists(/databases/$(database)/documents/donations/$(incoming().donationId)) &&
+            get(/databases/$(database)/documents/organizations/$(incoming().ngoId)).data.role == 'ngo' &&
+            get(/databases/$(database)/documents/organizations/$(incoming().ngoId)).data.verificationStatus == 'verified'
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(pickupId) &&
+        isValidPickup(incoming(), pickupId) &&
+        incoming().id == existing().id &&
+        incoming().donationId == existing().donationId &&
+        incoming().ngoId == existing().ngoId &&
+        incoming().ngoOwnerUid == existing().ngoOwnerUid &&
+        incoming().donorOwnerUid == existing().donorOwnerUid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'completed' &&
+            (existing().ngoOwnerUid == request.auth.uid || existing().donorOwnerUid == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])
+          )
+        );
+    }
+
+    match /meta/{docId} {
+      allow get: if isVerifiedUser() && isValidId(docId);
+      allow create, update: if isAdmin() &&
+        isValidId(docId) &&
+        incoming().keys().hasAll(['seeded', 'seededAt', 'seededBy']) &&
+        incoming().keys().hasOnly(['seeded', 'seededAt', 'seededBy']) &&
+        incoming().seeded is bool &&
+        incoming().seededAt is timestamp &&
+        incoming().seededBy is string &&
+        incoming().seededBy.size() <= 128;
+    }
+  }
+}
