@@ -4,9 +4,9 @@ Food Donation Connect links canteen and individual food donors with verified com
 
 ## Four Main Pages
 
-1. **Available Donations**: Digital dashboard featuring a plated-meal backdrop, Vegetarian and Non-Vegetarian food-type filters, toggleable interactive Google Map view of active pickup batches (`@vis.gl/react-google-maps`), live pickup deadline countdowns, AI safety badges, and a verified-NGO reservation modal (max 1-hour pickup window).
+1. **Available Donations**: Digital dashboard featuring a plated-meal backdrop, Vegetarian and Non-Vegetarian food-type filters, toggleable Pickup Map preview (`maps.google.com` embed + directions), live pickup deadline countdowns, AI safety badges, and a verified-NGO reservation modal (max 1-hour pickup window).
 2. **Donate & AI Check**: Surplus food publishing form paired with the **AI Assistant Food Checker** enforcing the 12-hour maximum preparation age, edible/covered confirmations, future pickup deadline validation, and kitchen environment photo inspection.
-3. **My Pickups**: Real-time pickup tracker showing food availability time, scheduled pickup time, assigned volunteer/courier details, interactive Google Maps route display (`AdvancedMarker` + Routes API `Route.computeRoutes()` driving polyline & ETA), direct Google Maps turn-by-turn directions (`https://www.google.com/maps/dir/?api=1&destination=...`), and status progression (`Reserved` -> `En Route` -> `Picked Up` -> `Completed`).
+3. **My Pickups**: Real-time pickup tracker showing food availability time, scheduled pickup time, assigned volunteer/courier details, estimated dispatch distance & travel time, billing-free embedded Google Map preview (`https://maps.google.com/maps?q=...&output=embed`), direct Google Maps turn-by-turn directions (`https://www.google.com/maps/dir/?api=1&origin=...&destination=...`), and status progression (`Reserved` -> `En Route` -> `Picked Up` -> `Completed`).
 4. **Verification & Report**: Organization verification console (`Verified` / `Pending` / `Rejected` IDs + clickable official NGO website links) and the **Monthly Food Donation Report** with CSV export.
 
 The top-right **User Profile** button opens a sliding dropdown menu containing account switching/login for both Canteen Donors and NGOs, Verified ID & NGO website links, and quick access to the Monthly Food Donation Report.
@@ -18,7 +18,7 @@ The top-right **User Profile** button opens a sliding dropdown menu containing a
 ### Prerequisites
 - Node.js 22+
 - A valid `GEMINI_API_KEY` in environment / Secrets (required for live AI kitchen inspection)
-- A Google Cloud project API key configured as `VITE_GOOGLE_MAPS_API_KEY` with **Maps JavaScript API** and **Routes API** enabled for interactive in-app maps and driving route polylines (if omitted, location coordinates and direct Google Maps turn-by-turn links remain active)
+- **No Google Maps API key or Cloud billing required**: pickup navigation uses standard billing-free Google Maps URLs and embeds.
 
 ### Install & Seed
 ```bash

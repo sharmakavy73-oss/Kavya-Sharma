@@ -11,9 +11,19 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { APP_IMAGES } from '../assets.ts';
-import { PickupGoogleMap } from '../components/PickupGoogleMap.tsx';
 import { updatePickupStatusInFirestore } from '../services/firestoreService.ts';
 import type { Donation, Organization, PickupReservation, PickupStatus } from '../types.ts';
+
+function estimateDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 interface MyPickupsPageProps {
   user: User;
@@ -161,8 +171,21 @@ export function MyPickupsPage({
         <div className="space-y-5">
           {filteredPickups.map((pickup) => {
             const currentIdx = STATUS_STEPS.findIndex((s) => s.key === pickup.status);
-            const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${pickup.pickupLat},${pickup.pickupLng}&travelmode=driving`;
             const ngoOrg = organizations.find((o) => o.id === pickup.ngoId);
+            const hasNgoCoords =
+              typeof ngoOrg?.lat === 'number' &&
+              typeof ngoOrg?.lng === 'number' &&
+              Number.isFinite(ngoOrg.lat) &&
+              Number.isFinite(ngoOrg.lng);
+            const googleMapsDirectionsUrl = hasNgoCoords
+              ? `https://www.google.com/maps/dir/?api=1&origin=${ngoOrg.lat},${ngoOrg.lng}&destination=${pickup.pickupLat},${pickup.pickupLng}&travelmode=driving`
+              : `https://www.google.com/maps/dir/?api=1&destination=${pickup.pickupLat},${pickup.pickupLng}&travelmode=driving`;
+            const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${pickup.pickupLat},${pickup.pickupLng}&z=15&output=embed`;
+            const distanceKm = hasNgoCoords
+              ? estimateDistanceKm(ngoOrg.lat, ngoOrg.lng, pickup.pickupLat, pickup.pickupLng)
+              : null;
+            const estMinutes =
+              distanceKm !== null ? Math.max(6, Math.round(distanceKm * 3.2)) : null;
             const isExpanded = expandedMapId === pickup.id;
 
             return (
@@ -305,26 +328,37 @@ export function MyPickupsPage({
                         onClick={() => setExpandedMapId(isExpanded ? null : pickup.id)}
                         className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                       >
-                        {isExpanded ? 'Hide Live Map' : 'Live Map & Route'}
+                        {isExpanded ? 'Hide Map Preview' : 'Pickup Map & Route'}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Expandable Interactive Google Maps & Route View */}
+                {/* Expandable Billing-Free Google Maps Preview & Dispatch Summary */}
                 {isExpanded && (
-                  <div className="pt-2">
-                    <PickupGoogleMap
-                      foodName={pickup.foodName}
-                      donorName={pickup.donorName}
-                      pickupAddress={pickup.pickupAddress}
-                      pickupLat={pickup.pickupLat}
-                      pickupLng={pickup.pickupLng}
-                      ngoName={ngoOrg?.name ?? pickup.ngoName}
-                      ngoAddress={ngoOrg?.address}
-                      ngoLat={ngoOrg?.lat}
-                      ngoLng={ngoOrg?.lng}
-                    />
+                  <div className="pt-2 space-y-2.5">
+                    {distanceKm !== null && estMinutes !== null && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
+                        <span className="font-semibold">
+                          Dispatch Route: {ngoOrg?.name ?? pickup.ngoName} &rarr; {pickup.donorName}
+                        </span>
+                        <span className="font-mono tabular-nums font-semibold">
+                          ~{distanceKm.toFixed(1)} km · ~{estMinutes} min drive
+                        </span>
+                      </div>
+                    )}
+                    <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-64">
+                      <iframe
+                        title={`Google Map for ${pickup.foodName} pickup`}
+                        src={googleMapsEmbedUrl}
+                        className="w-full h-full border-0"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
+                    </div>
+                    <p className="text-[11px] font-mono text-slate-500 tabular-nums">
+                      Pickup coordinates: {pickup.pickupLat.toFixed(4)}, {pickup.pickupLng.toFixed(4)} · Open &ldquo;Google Maps Directions&rdquo; above for live turn-by-turn navigation.
+                    </p>
                   </div>
                 )}
 

@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import { APP_IMAGES } from '../assets.ts';
-import { DonationsOverviewGoogleMap } from '../components/PickupGoogleMap.tsx';
 import { reserveDonationInFirestore } from '../services/firestoreService.ts';
 import type { Donation, FoodType, Organization, PickupReservation } from '../types.ts';
 
@@ -69,6 +68,7 @@ export function AvailableDonationsPage({
   const [foodFilter, setFoodFilter] = useState<'all' | FoodType>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMapView, setShowMapView] = useState(false);
+  const [selectedMapDonationId, setSelectedMapDonationId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Reservation modal state
@@ -101,6 +101,11 @@ export function AvailableDonationsPage({
       d.pickupAddress.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesType && matchesSearch;
   });
+
+  const mapDonation =
+    filteredDonations.find((d) => d.id === selectedMapDonationId) ??
+    filteredDonations[0] ??
+    null;
 
   const totalActivePortions = availableDonations.reduce((sum, d) => sum + d.remainingPortions, 0);
   const verifiedNgoCount = organizations.filter(
@@ -307,10 +312,77 @@ export function AvailableDonationsPage({
         </div>
 
         {showMapView && (
-          <DonationsOverviewGoogleMap
-            donations={filteredDonations}
-            onReserveClick={openReservationModal}
-          />
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            {mapDonation ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <div className="lg:col-span-5 flex flex-col justify-between space-y-3">
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {filteredDonations.map((d) => {
+                      const active = d.id === mapDonation.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setSelectedMapDonationId(d.id)}
+                          className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${
+                            active
+                              ? 'border-emerald-700 bg-emerald-50/60'
+                              : 'border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <p className="text-xs text-slate-500">
+                            {d.foodType === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'} ·{' '}
+                            <span className="tabular-nums font-medium text-slate-700">
+                              {d.remainingPortions} portions
+                            </span>
+                          </p>
+                          <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
+                            {d.foodName}
+                          </p>
+                          <p className="text-xs text-slate-600 truncate">
+                            {d.donorName} · {d.pickupAddress}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${mapDonation.pickupLat},${mapDonation.pickupLng}&travelmode=driving`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline"
+                    >
+                      <span>Open Google Maps Directions</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => openReservationModal(mapDonation)}
+                      className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-900 rounded-lg cursor-pointer"
+                    >
+                      Reserve Selected Food
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 min-h-[280px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                  <iframe
+                    title={`Pickup location map for ${mapDonation.foodName}`}
+                    src={`https://maps.google.com/maps?q=${mapDonation.pickupLat},${mapDonation.pickupLng}&z=15&output=embed`}
+                    className="w-full h-full min-h-[280px] border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600 text-center py-6">
+                No matching active donation locations to show on the map.
+              </p>
+            )}
+          </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

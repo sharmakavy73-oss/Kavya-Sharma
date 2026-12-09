@@ -724,10 +724,11 @@ export async function reserveDonationInFirestore(
     throw new Error('Pickup volunteer / courier name is required.');
   }
 
-  const qty = Math.min(
-    donation.remainingPortions,
-    Math.max(1, Math.round(Number(payload.portionsRequested) || donation.remainingPortions))
-  );
+  const parsedQty = Math.round(Number(payload.portionsRequested));
+  if (!Number.isFinite(parsedQty) || parsedQty < 1 || parsedQty > donation.remainingPortions) {
+    throw new Error(`Portions to reserve must be between 1 and ${donation.remainingPortions}.`);
+  }
+  const qty = parsedQty;
   const newRemaining = donation.remainingPortions - qty;
   const pickupId = `pck-${Date.now()}`;
   const reservedAt = new Date().toISOString();
@@ -745,7 +746,7 @@ export async function reserveDonationInFirestore(
     pickupLat: donation.pickupLat,
     pickupLng: donation.pickupLng,
     ngoId: org.id,
-    ngoOwnerUid: org.ownerUid || user.uid,
+    ngoOwnerUid: user.uid,
     ngoName: org.name.slice(0, 140),
     ngoVerifiedId: org.verifiedId.slice(0, 64),
     ngoWebsiteUrl: org.websiteUrl.slice(0, 300),

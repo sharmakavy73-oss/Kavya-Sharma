@@ -14,7 +14,6 @@ import {
 } from './services/firestoreService.ts';
 import { TopNav, type AppPage } from './components/TopNav.tsx';
 import { ProfileSlideMenu } from './components/ProfileSlideMenu.tsx';
-import { GoogleMapsAppProvider } from './components/PickupGoogleMap.tsx';
 import { AvailableDonationsPage } from './pages/AvailableDonationsPage.tsx';
 import { DonateSafetyPage } from './pages/DonateSafetyPage.tsx';
 import { MyPickupsPage } from './pages/MyPickupsPage.tsx';
@@ -136,8 +135,7 @@ export default function App() {
   };
 
   return (
-    <GoogleMapsAppProvider>
-      <div className="min-h-screen flex flex-col bg-[#f8faf9] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#f8faf9] text-slate-900">
       <TopNav
         activePage={activePage}
         onNavigate={(page) => {
@@ -298,7 +296,6 @@ export default function App() {
           <p>AI Kitchen Verification powered by Gemini API (gemini-4-hydrogen)</p>
         </div>
       </footer>
-      </div>
-    </GoogleMapsAppProvider>
+    </div>
   );
 }

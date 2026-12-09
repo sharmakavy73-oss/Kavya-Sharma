@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -83,6 +83,13 @@ export function DonateSafetyPage({
   const [formError, setFormError] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [publishedDonation, setPublishedDonation] = useState<Donation | null>(null);
+
+  useEffect(() => {
+    if (!defaultDonor) return;
+    setPickupAddress(defaultDonor.address);
+    setContactPerson(defaultDonor.contactPerson);
+    setContactPhone(defaultDonor.phone);
+  }, [defaultDonor]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

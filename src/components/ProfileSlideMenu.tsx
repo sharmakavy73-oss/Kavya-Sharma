@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { User } from 'firebase/auth';
 import {
@@ -60,6 +60,12 @@ export function ProfileSlideMenu({
   const [newPhone, setNewPhone] = useState('');
   const [registerError, setRegisterError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (open && activeOrg) {
+      setLoginTab(activeOrg.role === 'donor' ? 'donor' : 'ngo');
+    }
+  }, [open, activeOrg]);
 
   const donors = organizations.filter((o) => o.role === 'donor');
   const ngos = organizations.filter((o) => o.role === 'ngo');
